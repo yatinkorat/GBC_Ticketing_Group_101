@@ -1,0 +1,73 @@
+﻿@{
+    ViewData["Title"] = "Events Overview";
+}
+
+<div class="container mt-4">
+    <h1>Events Overview</h1>
+    <a asp-action="Index" class="btn btn-secondary mb-3">Back to Events</a>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <h2>@ViewBag.TotalEvents</h2>
+                    <p>Total Events</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <h2>@ViewBag.TotalCategories</h2>
+                    <p>Total Categories</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-body text-center">
+                    <h2>@ViewBag.LowTicketEvents.Count</h2>
+                    <p>Low Ticket Alerts</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (ViewBag.LowTicketEvents.Count > 0)
+    {
+        <h4>Events with Low Ticket Availability (Less than 5 tickets)</h4>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>Event Title</th>
+                    <th>Date</th>
+                    <th>Available Tickets</th>
+                    <th>Price</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var evt in ViewBag.LowTicketEvents)
+                {
+                    <tr>
+                        <td>@evt.Title</td>
+                        <td>@evt.DateTime.ToString("MMM dd, yyyy")</td>
+                        <td>@evt.AvailableTickets</td>
+                        <td>$@evt.TicketPrice</td>
+                        <td>
+                            <a asp-action="Edit" asp-route-id="@evt.Id" class="btn btn-sm btn-warning">Edit</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <div class="alert alert-success">
+            All events have sufficient ticket availability
+        </div>
+    }
+</div>

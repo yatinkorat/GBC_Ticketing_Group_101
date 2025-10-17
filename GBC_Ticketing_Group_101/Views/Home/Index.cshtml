@@ -1,0 +1,76 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="text-center">
+    <h1 class="display-4">Welcome to Virtual Event Ticketing System</h1>
+    <p class="lead">Browse and purchase tickets for virtual events</p>
+</div>
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h3>Browse Events</h3>
+                    <p>Check out our upcoming virtual events including webinars, concerts, workshops and conferences.</p>
+                    <a asp-controller="Events" asp-action="Index" class="btn btn-primary">View All Events</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h3>Buy Tickets</h3>
+                    <p>Purchase tickets for your favorite events. No registration required for guest checkout.</p>
+                    <a asp-controller="Purchases" asp-action="Create" class="btn btn-success">Purchase Tickets</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <h3>Event Categories</h3>
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h5>Webinars</h5>
+                            <p>Online seminars</p>
+                            <a asp-controller="Events" asp-action="Index" asp-route-categoryId="1" class="btn btn-sm btn-outline-primary">View</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h5>Concerts</h5>
+                            <p>Live music</p>
+                            <a asp-controller="Events" asp-action="Index" asp-route-categoryId="2" class="btn btn-sm btn-outline-primary">View</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h5>Workshops</h5>
+                            <p>Learning sessions</p>
+                            <a asp-controller="Events" asp-action="Index" asp-route-categoryId="3" class="btn btn-sm btn-outline-primary">View</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card">
+                        <div class="card-body text-center">
+                            <h5>Conferences</h5>
+                            <p>Networking events</p>
+                            <a asp-controller="Events" asp-action="Index" asp-route-categoryId="4" class="btn btn-sm btn-outline-primary">View</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

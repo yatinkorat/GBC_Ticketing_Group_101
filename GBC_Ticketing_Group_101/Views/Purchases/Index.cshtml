@@ -1,0 +1,69 @@
+﻿@model IEnumerable<GBC_Ticketing_Group_101.Models.Purchase>
+
+@{
+    ViewData["Title"] = "My Purchases";
+}
+
+<div class="container mt-4">
+    <h1>My Purchases</h1>
+    <p>View all your ticket purchases</p>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row">
+            @foreach (var purchase in Model)
+            {
+                <div class="col-md-6 mb-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Purchase #@purchase.Id</h5>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Guest Name:</strong> @purchase.GuestName</p>
+                            <p><strong>Email:</strong> @purchase.GuestEmail</p>
+                            <p><strong>Purchase Date:</strong> @purchase.PurchaseDate.ToString("MMM dd, yyyy hh:mm tt")</p>
+                            <p><strong>Total Cost:</strong> $@purchase.TotalCost</p>
+                            
+                            <hr>
+                            
+                            <h6>Events:</h6>
+                            @if (purchase.PurchaseEvents != null && purchase.PurchaseEvents.Any())
+                            {
+                                <ul>
+                                    @foreach (var pe in purchase.PurchaseEvents)
+                                    {
+                                        @if (pe.Event != null)
+                                        {
+                                            <li>
+                                                <strong>@pe.Event.Title</strong><br>
+                                                <small>
+                                                    Category: @(pe.Event.Category?.Name ?? "N/A") | 
+                                                    Quantity: @pe.Quantity tickets | 
+                                                    Date: @pe.Event.DateTime.ToString("MMM dd, yyyy")
+                                                </small>
+                                            </li>
+                                        }
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <p>No events found</p>
+                            }
+                        </div>
+                        <div class="card-footer">
+                            <a asp-action="Details" asp-route-id="@purchase.Id" class="btn btn-sm btn-primary">View Details</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            <h4>No purchases yet</h4>
+            <p>Browse our <a asp-controller="Events" asp-action="Index">events</a> and buy some tickets!</p>
+        </div>
+    }
+</div>

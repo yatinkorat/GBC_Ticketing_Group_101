@@ -1,0 +1,57 @@
+﻿@model GBC_Ticketing_Group_101.Models.Purchase
+
+@{
+    ViewData["Title"] = "Purchase Details";
+}
+
+<div class="container mt-4">
+    <h1>Purchase Receipt</h1>
+    <a asp-action="Index" class="btn btn-secondary mb-3">Back to My Purchases</a>
+
+    <div class="card">
+        <div class="card-header">
+            <h4>Purchase #@Model.Id</h4>
+        </div>
+        <div class="card-body">
+            <p><strong>Guest Name:</strong> @Model.GuestName</p>
+            <p><strong>Email:</strong> @Model.GuestEmail</p>
+            <p><strong>Purchase Date:</strong> @Model.PurchaseDate.ToString("MMMM dd, yyyy hh:mm tt")</p>
+            <p><strong>Total Cost:</strong> $@Model.TotalCost</p>
+
+            <hr>
+
+            <h5>Purchased Tickets:</h5>
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Category</th>
+                        <th>Date</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var pe in Model.PurchaseEvents)
+                    {
+                        <tr>
+                            <td>@pe.Event.Title</td>
+                            <td>@pe.Event.Category.Name</td>
+                            <td>@pe.Event.DateTime.ToString("MMM dd, yyyy")</td>
+                            <td>@pe.Quantity</td>
+                            <td>$@pe.Event.TicketPrice</td>
+                            <td>$@(pe.Event.TicketPrice * pe.Quantity)</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="5"><strong>Total:</strong></td>
+                        <td><strong>$@Model.TotalCost</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>

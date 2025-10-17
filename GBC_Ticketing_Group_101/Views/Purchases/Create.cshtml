@@ -1,0 +1,96 @@
+﻿@{
+    ViewData["Title"] = "Buy Tickets";
+}
+
+<div class="container mt-4">
+    <h1>🎫 Buy Tickets</h1>
+    <hr />
+
+    <div class="row">
+        <div class="col-md-8">
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                @if (ViewBag.SelectedEvent != null)
+                {
+                    var evt = ViewBag.SelectedEvent;
+                    
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h4>@evt.Title</h4>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>📅 Date:</strong> @evt.DateTime.ToString("MMMM dd, yyyy hh:mm tt")</p>
+                            <p><strong>🏷️ Category:</strong> @evt.Category.Name</p>
+                            <p><strong>💰 Price per ticket:</strong> $@evt.TicketPrice</p>
+                            <p><strong>🎟️ Available:</strong> @evt.AvailableTickets tickets</p>
+                        </div>
+                    </div>
+
+                    <input type="hidden" name="eventId" value="@evt.Id" />
+                }
+                else if (ViewBag.Events != null && ViewBag.Events.Count > 0)
+                {
+                    <div class="mb-3">
+                        <label class="form-label">Select Event</label>
+                        <select name="eventId" class="form-select" required>
+                            <option value="">-- Choose an event --</option>
+                            @foreach (var evt in ViewBag.Events)
+                            {
+                                <option value="@evt.Id">
+                                    @evt.Title - $@evt.TicketPrice (@evt.AvailableTickets tickets available)
+                                </option>
+                            }
+                        </select>
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-warning">
+                        <h5>No events available</h5>
+                        <p>All events are currently sold out. Please check back later!</p>
+                    </div>
+                }
+
+                <div class="mb-3">
+                    <label for="guestName" class="form-label">Your Name</label>
+                    <input type="text" name="guestName" id="guestName" class="form-control" placeholder="Enter your full name" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="guestEmail" class="form-label">Your Email</label>
+                    <input type="email" name="guestEmail" id="guestEmail" class="form-control" placeholder="your.email@example.com" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="quantity" class="form-label">Number of Tickets</label>
+                    <input type="number" name="quantity" id="quantity" class="form-control" min="1" value="1" required />
+                    <small class="form-text text-muted">How many tickets would you like to purchase?</small>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-success btn-lg">💳 Complete Purchase</button>
+                    <a asp-controller="Events" asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5>📋 Purchase Instructions</h5>
+                    <ol>
+                        <li>Select your event</li>
+                        <li>Enter your contact information</li>
+                        <li>Choose number of tickets</li>
+                        <li>Complete your purchase</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
