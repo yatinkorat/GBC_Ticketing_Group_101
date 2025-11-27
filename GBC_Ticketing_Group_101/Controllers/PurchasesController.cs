@@ -2,9 +2,11 @@
 using Microsoft.EntityFrameworkCore;
 using GBC_Ticketing_Group_101.Data;
 using GBC_Ticketing_Group_101.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GBC_Ticketing_Group_101.Controllers
 {
+    [Authorize(Roles = "User,Admin")]
     public class PurchasesController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -17,21 +19,33 @@ namespace GBC_Ticketing_Group_101.Controllers
         // GET: Purchases
         public async Task<IActionResult> Index()
         {
-            var purchases = await _context.Purchases
+            if (!User.Identity.IsAuthenticated)
+                return RedirectToAction("Login", "Account");
+
+            var userEmail = User.Identity.Name;
+
+            IQueryable<Purchase> purchases = _context.Purchases
                 .Include(p => p.PurchaseEvents)
                 .ThenInclude(pe => pe.Event)
-                .OrderByDescending(p => p.PurchaseDate)
-                .ToListAsync();
+                .OrderByDescending(p => p.PurchaseDate);
 
-            return View(purchases);
+            // Normal users should only see their own purchases
+            if (!User.IsInRole("Admin"))
+            {
+                purchases = purchases.Where(p => p.GuestEmail == userEmail);
+            }
+
+            return View(await purchases.ToListAsync());
         }
 
         // GET: Purchases/Create
         public async Task<IActionResult> Create(int? eventId)
         {
+            if (!User.Identity.IsAuthenticated)
+                return RedirectToAction("Login", "Account");
+
             if (eventId == null)
             {
-                // Show all available events
                 ViewBag.Events = await _context.Events
                     .Include(e => e.Category)
                     .Where(e => e.AvailableTickets > 0)
@@ -39,15 +53,12 @@ namespace GBC_Ticketing_Group_101.Controllers
                 return View();
             }
 
-            // Pre-select specific event
             var selectedEvent = await _context.Events
                 .Include(e => e.Category)
                 .FirstOrDefaultAsync(e => e.Id == eventId);
 
             if (selectedEvent == null || selectedEvent.AvailableTickets == 0)
-            {
                 return NotFound();
-            }
 
             ViewBag.SelectedEvent = selectedEvent;
             return View();
@@ -58,6 +69,9 @@ namespace GBC_Ticketing_Group_101.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(string guestName, string guestEmail, int eventId, int quantity)
         {
+            if (!User.Identity.IsAuthenticated)
+                return RedirectToAction("Login", "Account");
+
             if (string.IsNullOrEmpty(guestName) || string.IsNullOrEmpty(guestEmail) || quantity <= 0)
             {
                 ModelState.AddModelError("", "Please fill in all required fields.");
@@ -70,23 +84,15 @@ namespace GBC_Ticketing_Group_101.Controllers
 
             var selectedEvent = await _context.Events.FindAsync(eventId);
             if (selectedEvent == null)
-            {
                 return NotFound();
-            }
 
-            // Check availability
             if (selectedEvent.AvailableTickets < quantity)
             {
                 ModelState.AddModelError("", $"Only {selectedEvent.AvailableTickets} tickets available.");
-                ViewBag.Events = await _context.Events
-                    .Include(e => e.Category)
-                    .Where(e => e.AvailableTickets > 0)
-                    .ToListAsync();
                 ViewBag.SelectedEvent = selectedEvent;
                 return View();
             }
 
-            // Create purchase
             var purchase = new Purchase
             {
                 GuestName = guestName,
@@ -98,20 +104,15 @@ namespace GBC_Ticketing_Group_101.Controllers
             _context.Purchases.Add(purchase);
             await _context.SaveChangesAsync();
 
-            // Create purchase-event relationship
-            var purchaseEvent = new PurchaseEvent
+            _context.PurchaseEvents.Add(new PurchaseEvent
             {
                 PurchaseId = purchase.Id,
                 EventId = eventId,
                 Quantity = quantity
-            };
+            });
 
-            _context.PurchaseEvents.Add(purchaseEvent);
-
-            // Update available tickets
             selectedEvent.AvailableTickets -= quantity;
             _context.Update(selectedEvent);
-
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Confirmation), new { id = purchase.Id });
@@ -120,10 +121,11 @@ namespace GBC_Ticketing_Group_101.Controllers
         // GET: Purchases/Confirmation/5
         public async Task<IActionResult> Confirmation(int? id)
         {
+            if (!User.Identity.IsAuthenticated)
+                return RedirectToAction("Login", "Account");
+
             if (id == null)
-            {
                 return NotFound();
-            }
 
             var purchase = await _context.Purchases
                 .Include(p => p.PurchaseEvents)
@@ -132,8 +134,11 @@ namespace GBC_Ticketing_Group_101.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (purchase == null)
-            {
                 return NotFound();
+
+            if (!User.IsInRole("Admin") && purchase.GuestEmail != User.Identity.Name)
+            {
+                return RedirectToAction("AccessDenied", "Account");
             }
 
             return View(purchase);
@@ -142,10 +147,11 @@ namespace GBC_Ticketing_Group_101.Controllers
         // GET: Purchases/Details/5
         public async Task<IActionResult> Details(int? id)
         {
+            if (!User.Identity.IsAuthenticated)
+                return RedirectToAction("Login", "Account");
+
             if (id == null)
-            {
                 return NotFound();
-            }
 
             var purchase = await _context.Purchases
                 .Include(p => p.PurchaseEvents)
@@ -154,8 +160,11 @@ namespace GBC_Ticketing_Group_101.Controllers
                 .FirstOrDefaultAsync(m => m.Id == id);
 
             if (purchase == null)
-            {
                 return NotFound();
+
+            if (!User.IsInRole("Admin") && purchase.GuestEmail != User.Identity.Name)
+            {
+                return RedirectToAction("AccessDenied", "Account");
             }
 
             return View(purchase);

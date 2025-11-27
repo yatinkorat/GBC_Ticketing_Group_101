@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GBC_Ticketing_Group_101")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+09eb8ff00a9b50491ebf3948ee35f03a05b40713")]
 [assembly: System.Reflection.AssemblyProductAttribute("GBC_Ticketing_Group_101")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GBC_Ticketing_Group_101")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

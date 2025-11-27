@@ -8,7 +8,11 @@
     <h1>Virtual Events</h1>
     <div class="mb-3">
         <a asp-action="Overview" class="btn btn-info">Overview</a>
-        <a asp-action="Create" class="btn btn-success">Create New Event</a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Create" class="btn btn-success">Create New Event</a>
+        }
+
     </div>
 
     <!-- Search and Filter -->
@@ -96,9 +100,21 @@
                                 <span>@item.AvailableTickets tickets</span>
                             }
                         </p>
-                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-warning">Edit</a>
-                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-sm btn-danger">Delete</a>
-                        <a asp-controller="Purchases" asp-action="Create" asp-route-eventId="@item.Id" class="btn btn-sm btn-success">Buy Tickets</a>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info">View Details</a>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning">Edit</a>
+                            <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger">Delete</a>
+                        }
+                        @if (User.Identity.IsAuthenticated)
+                        {
+                            <a asp-controller="Purchases" asp-action="Create" asp-route-eventId="@item.Id" class="btn btn-sm btn-success">Buy Tickets</a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-secondary">Login to buy</a>
+                        }
+
                     </div>
                 </div>
             </div>
