@@ -157,7 +157,7 @@ namespace GBC_Ticketing_Group_101.Migrations
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("DateTime")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<decimal>("TicketPrice")
                         .HasColumnType("numeric");
@@ -237,7 +237,7 @@ namespace GBC_Ticketing_Group_101.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("PurchaseDate")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<decimal>("TotalCost")
                         .HasColumnType("numeric");
