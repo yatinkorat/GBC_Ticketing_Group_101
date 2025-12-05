@@ -1,0 +1,46 @@
+@model IEnumerable<GBC_Ticketing_Group_101.Models.Event>
+
+<div class="row">
+    @foreach (var item in Model)
+    {
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5>@item.Title</h5>
+                </div>
+
+                <div class="card-body">
+                    <p>
+                        <strong>Date:</strong> @item.DateTime.ToString("MMM dd, yyyy hh:mm tt") <br />
+                        <strong>Category:</strong> @(item.Category?.Name ?? "Uncategorized") <br />
+                        <strong>Price:</strong> $@item.TicketPrice <br />
+                        <strong>Rating:</strong>
+                        @((item.AverageRating > 0) ? $"{item.AverageRating:F1} ⭐" : "No ratings yet") <br />
+                    </p>
+
+                    <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-info">View Details</a>
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-warning">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@item.Id" class="btn btn-danger">Delete</a>
+                    }
+
+                    @if (User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="Purchases" asp-action="Create"
+                           asp-route-eventId="@item.Id"
+                           class="btn btn-sm btn-success">Buy Tickets</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        <h4>No events found</h4>
+    </div>
+}

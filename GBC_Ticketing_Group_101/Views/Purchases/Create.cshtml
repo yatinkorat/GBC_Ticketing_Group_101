@@ -1,4 +1,5 @@
-﻿@{
+﻿@model GBC_Ticketing_Group_101.Models.Purchase
+@{
     ViewData["Title"] = "Buy Tickets";
 }
 
@@ -8,70 +9,64 @@
 
     <div class="row">
         <div class="col-md-8">
-            <form asp-action="Create" method="post">
+
+            <form asp-action="Create" method="post" id="purchaseForm">
+
+                <!-- REQUIRED FIX — Always bind EventId + Quantity -->
+                <input type="hidden"
+                       id="eventIdHidden"
+                       name="PurchaseEvents[0].EventId"
+                       value="@Model.PurchaseEvents.First().EventId" />
+
+                <input type="hidden"
+                       id="quantityHidden"
+                       name="PurchaseEvents[0].Quantity"
+                       value="@Model.PurchaseEvents.First().Quantity" />
+
                 <div asp-validation-summary="All" class="text-danger mb-3"></div>
 
-                @if (ViewBag.SelectedEvent != null)
-                {
-                    var evt = ViewBag.SelectedEvent;
-                    
-                    <div class="card mb-4">
-                        <div class="card-header bg-primary text-white">
-                            <h4>@evt.Title</h4>
-                        </div>
-                        <div class="card-body">
-                            <p><strong>📅 Date:</strong> @evt.DateTime.ToString("MMMM dd, yyyy hh:mm tt")</p>
-                            <p><strong>🏷️ Category:</strong> @evt.Category.Name</p>
-                            <p><strong>💰 Price per ticket:</strong> $@evt.TicketPrice</p>
-                            <p><strong>🎟️ Available:</strong> @evt.AvailableTickets tickets</p>
-                        </div>
-                    </div>
-
-                    <input type="hidden" name="eventId" value="@evt.Id" />
-                }
-                else if (ViewBag.Events != null && ViewBag.Events.Count > 0)
-                {
-                    <div class="mb-3">
-                        <label class="form-label">Select Event</label>
-                        <select name="eventId" class="form-select" required>
-                            <option value="">-- Choose an event --</option>
-                            @foreach (var evt in ViewBag.Events)
-                            {
-                                <option value="@evt.Id">
-                                    @evt.Title - $@evt.TicketPrice (@evt.AvailableTickets tickets available)
-                                </option>
-                            }
-                        </select>
-                    </div>
-                }
-                else
-                {
-                    <div class="alert alert-warning">
-                        <h5>No events available</h5>
-                        <p>All events are currently sold out. Please check back later!</p>
-                    </div>
+                <!-- EVENT DETAILS -->
+                @{
+                    var evt = Model.PurchaseEvents.First().Event;
                 }
 
-                <div class="mb-3">
-                    <label for="guestName" class="form-label">Your Name</label>
-                    <input type="text" name="guestName" id="guestName" class="form-control" placeholder="Enter your full name" required />
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h4>@evt.Title</h4>
+                    </div>
+
+                    <div class="card-body">
+                        <p><strong>📅 Date:</strong> @evt.DateTime.ToString("MMMM dd, yyyy hh:mm tt")</p>
+                        <p><strong>🏷️ Category:</strong> @evt.Category.Name</p>
+                        <p><strong>💰 Price per ticket:</strong> $@evt.TicketPrice</p>
+                        <p><strong>🎟️ Available:</strong> @evt.AvailableTickets tickets</p>
+                    </div>
                 </div>
 
+                <!-- NAME -->
                 <div class="mb-3">
-                    <label for="guestEmail" class="form-label">Your Email</label>
-                    <input type="email" name="guestEmail" id="guestEmail" class="form-control" placeholder="your.email@example.com" required />
+                    <label class="form-label">Your Name</label>
+                    <input type="text" name="guestName" class="form-control" required />
                 </div>
 
+                <!-- EMAIL -->
                 <div class="mb-3">
-                    <label for="quantity" class="form-label">Number of Tickets</label>
-                    <input type="number" name="quantity" id="quantity" class="form-control" min="1" value="1" required />
-                    <small class="form-text text-muted">How many tickets would you like to purchase?</small>
+                    <label class="form-label">Your Email</label>
+                    <input type="email" name="guestEmail" class="form-control" required />
+                </div>
+
+                <!-- TICKET QUANTITY -->
+                <div class="mb-3">
+                    <label class="form-label">Number of Tickets</label>
+                    <input type="number" id="quantity" name="quantity"
+                           class="form-control" min="1" value="1" required />
                 </div>
 
                 <div class="mt-4">
                     <button type="submit" class="btn btn-success btn-lg">💳 Complete Purchase</button>
                     <a asp-controller="Events" asp-action="Index" class="btn btn-secondary">Cancel</a>
                 </div>
+
             </form>
         </div>
 
@@ -92,5 +87,17 @@
 </div>
 
 @section Scripts {
-    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+
+    <script>
+        // REQUIRED FIX — Sync visible quantity → hidden quantity
+        document.addEventListener("DOMContentLoaded", function () {
+            const qtyBox = document.getElementById("quantity");
+            const qtyHidden = document.getElementById("quantityHidden");
+
+            qtyBox.addEventListener("input", function () {
+                qtyHidden.value = this.value;
+            });
+        });
+    </script>
 }

@@ -1,0 +1,111 @@
+@model GBC_Ticketing_Group_101.Controllers.DashboardViewModel
+
+@{
+    ViewData["Title"] = "My Dashboard";
+}
+
+<div class="container mt-4">
+    <h1 class="mb-3">My Dashboard</h1>
+
+    <div class="row">
+        <div class="col-md-8">
+            <h3>My Tickets</h3>
+            <p class="text-muted">Upcoming events you have purchased tickets for.</p>
+            <ul class="list-group mb-4">
+                @foreach (var evt in Model.UpcomingTickets)
+                {
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <span>
+                            <strong>@evt.Title</strong><br />
+                            @evt.DateTime.ToString("g")
+                        </span>
+                        <span>
+                            <!-- Placeholder for QR code & PDF -->
+                            <a class="btn btn-sm btn-outline-secondary disabled" title="QR coming soon">QR</a>
+                            <a class="btn btn-sm btn-primary" asp-controller="Purchases" asp-action="Index">Download PDF Ticket</a>
+                        </span>
+                    </li>
+                }
+                @if (!Model.UpcomingTickets.Any())
+                {
+                    <li class="list-group-item">No upcoming tickets.</li>
+                }
+            </ul>
+
+            <h3>Purchase History</h3>
+            <p class="text-muted">Past events you have attended.</p>
+            <ul class="list-group mb-4">
+                @foreach (var evt in Model.PurchaseHistory)
+                {
+                    <li class="list-group-item">
+                        <strong>@evt.Title</strong> - @evt.DateTime.ToString("g")
+                        <div>
+                            <small>Rating (1-5):</small>
+                            <span class="badge bg-secondary">Rating feature placeholder</span>
+                        </div>
+                    </li>
+                }
+                @if (!Model.PurchaseHistory.Any())
+                {
+                    <li class="list-group-item">No past events.</li>
+                }
+            </ul>
+
+            @if (User.IsInRole("Admin") || User.IsInRole("Organizer"))
+            {
+                <h3>My Events</h3>
+                <p class="text-muted">Events you manage (showing all events in this version).</p>
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Date</th>
+                            <th>Approx. Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var evt in Model.MyEvents)
+                        {
+                            <tr>
+                                <td>@evt.Title</td>
+                                <td>@evt.DateTime.ToString("g")</td>
+                                <td>
+                                    @evt.PurchaseEvents.Sum(pe => pe.Purchase.TotalCost).ToString("C")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <p><strong>Total Revenue:</strong> @Model.MyEventsTotalRevenue.ToString("C")</p>
+
+                <a asp-controller="Events" asp-action="MyAnalytics" class="btn btn-outline-primary">View Analytics</a>
+            }
+        </div>
+
+        <div class="col-md-4">
+            <h3>Profile</h3>
+            <p class="text-muted">Update your personal information.</p>
+            <form asp-action="Profile" method="post" enctype="multipart/form-data">
+                <div class="mb-3">
+                    <label class="form-label">Full Name</label>
+                    <input class="form-control" name="FullName" value="@Model.User.FullName" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Phone</label>
+                    <input class="form-control" name="Phone" value="@Model.User.Phone" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Profile Picture</label>
+                    <input type="file" class="form-control" name="profilePicture" />
+                    @if (!string.IsNullOrEmpty(Model.User.ProfilePicturePath))
+                    {
+                        <div class="mt-2">
+                            <img src="@Model.User.ProfilePicturePath" alt="Profile" class="img-thumbnail" style="max-width: 150px;" />
+                        </div>
+                    }
+                </div>
+                <button type="submit" class="btn btn-primary">Save Profile</button>
+            </form>
+        </div>
+    </div>
+</div>

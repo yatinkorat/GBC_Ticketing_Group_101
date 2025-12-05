@@ -1,173 +1,194 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using GBC_Ticketing_Group_101.Data;
+﻿using GBC_Ticketing_Group_101.Data;
 using GBC_Ticketing_Group_101.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace GBC_Ticketing_Group_101.Controllers
 {
-    [Authorize(Roles = "User,Admin")]
+    [Authorize]
     public class PurchasesController : Controller
     {
         private readonly ApplicationDbContext _context;
+        private readonly UserManager<ApplicationUser> _userManager;
 
-        public PurchasesController(ApplicationDbContext context)
+        public PurchasesController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
-        // GET: Purchases
+        // Admin: view all purchases
+        //[Authorize(Roles = "Admin")]
         public async Task<IActionResult> Index()
         {
-            if (!User.Identity.IsAuthenticated)
-                return RedirectToAction("Login", "Account");
-
-            var userEmail = User.Identity.Name;
-
-            IQueryable<Purchase> purchases = _context.Purchases
+            var purchases = await _context.Purchases
                 .Include(p => p.PurchaseEvents)
-                .ThenInclude(pe => pe.Event)
-                .OrderByDescending(p => p.PurchaseDate);
+                    .ThenInclude(pe => pe.Event)
+                .OrderByDescending(p => p.PurchaseDate)
+                .ToListAsync();
 
-            // Normal users should only see their own purchases
-            if (!User.IsInRole("Admin"))
-            {
-                purchases = purchases.Where(p => p.GuestEmail == userEmail);
-            }
-
-            return View(await purchases.ToListAsync());
+            return View(purchases);
         }
 
-        // GET: Purchases/Create
-        public async Task<IActionResult> Create(int? eventId)
+        // User purchases
+        public async Task<IActionResult> MyPurchases()
         {
-            if (!User.Identity.IsAuthenticated)
-                return RedirectToAction("Login", "Account");
+            var email = User.Identity?.Name;
 
-            if (eventId == null)
-            {
-                ViewBag.Events = await _context.Events
-                    .Include(e => e.Category)
-                    .Where(e => e.AvailableTickets > 0)
-                    .ToListAsync();
-                return View();
-            }
+            var purchases = await _context.Purchases
+                .Include(p => p.PurchaseEvents)
+                    .ThenInclude(pe => pe.Event)
+                .Where(p => p.GuestEmail == email)
+                .OrderByDescending(p => p.PurchaseDate)
+                .ToListAsync();
 
-            var selectedEvent = await _context.Events
+            return View("Index", purchases);
+        }
+
+        [AllowAnonymous]
+        public async Task<IActionResult> Details(int id)
+        {
+            var purchase = await _context.Purchases
+                .Include(p => p.PurchaseEvents)
+                .ThenInclude(pe => pe.Event)
+                .ThenInclude(e => e.Category)
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (purchase == null)
+                return NotFound();
+
+            return View(purchase);
+        }
+
+
+
+        // GET: Purchases/Create
+        public async Task<IActionResult> Create(int eventId)
+        {
+            if (eventId <= 0)
+                return RedirectToAction("Index", "Events");
+
+            var evt = await _context.Events
                 .Include(e => e.Category)
                 .FirstOrDefaultAsync(e => e.Id == eventId);
 
-            if (selectedEvent == null || selectedEvent.AvailableTickets == 0)
+            if (evt == null)
                 return NotFound();
 
-            ViewBag.SelectedEvent = selectedEvent;
-            return View();
+            // Build model that the VIEW always expects
+            var model = new Purchase
+            {
+                GuestEmail = User.Identity?.Name ?? "",
+                PurchaseEvents = new List<PurchaseEvent>
+                {
+                    new PurchaseEvent
+                    {
+                        EventId = evt.Id,
+                        Quantity = 1,
+                        Event = evt
+                    }
+                }
+            };
+
+            ViewBag.SelectedEvent = evt;
+
+            return View(model);
         }
 
-        // POST: Purchases/Create
+
+// POST: Purchases/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(string guestName, string guestEmail, int eventId, int quantity)
+        public async Task<IActionResult> Create(Purchase purchase)
         {
-            if (!User.Identity.IsAuthenticated)
-                return RedirectToAction("Login", "Account");
-
-            if (string.IsNullOrEmpty(guestName) || string.IsNullOrEmpty(guestEmail) || quantity <= 0)
+            // Ensure list exists
+            if (purchase.PurchaseEvents == null || purchase.PurchaseEvents.Count == 0)
             {
-                ModelState.AddModelError("", "Please fill in all required fields.");
-                ViewBag.Events = await _context.Events
-                    .Include(e => e.Category)
-                    .Where(e => e.AvailableTickets > 0)
-                    .ToListAsync();
-                return View();
+                ModelState.AddModelError("", "Please select a valid event.");
+                return View(purchase);
             }
 
-            var selectedEvent = await _context.Events.FindAsync(eventId);
-            if (selectedEvent == null)
-                return NotFound();
+            var pe = purchase.PurchaseEvents.First();
+            var evt = await _context.Events.FindAsync(pe.EventId);
 
-            if (selectedEvent.AvailableTickets < quantity)
+            if (evt == null)
             {
-                ModelState.AddModelError("", $"Only {selectedEvent.AvailableTickets} tickets available.");
-                ViewBag.SelectedEvent = selectedEvent;
-                return View();
+                ModelState.AddModelError("", "Event not found.");
+                return View(purchase);
             }
 
-            var purchase = new Purchase
+            if (pe.Quantity <= 0)
             {
-                GuestName = guestName,
-                GuestEmail = guestEmail,
-                PurchaseDate = DateTime.UtcNow,
-                TotalCost = selectedEvent.TicketPrice * quantity
-            };
+                ModelState.AddModelError("", "Quantity must be greater than 0.");
+                return View(purchase);
+            }
+
+            if (pe.Quantity > evt.AvailableTickets)
+            {
+                ModelState.AddModelError("", "Not enough tickets available.");
+                return View(purchase);
+            }
+
+            // reduce tickets
+            evt.AvailableTickets -= pe.Quantity;
+
+            purchase.PurchaseDate = DateTime.UtcNow;
+            purchase.GuestEmail = User.Identity?.Name ?? purchase.GuestEmail;
+            purchase.TotalCost = evt.TicketPrice * pe.Quantity;
 
             _context.Purchases.Add(purchase);
             await _context.SaveChangesAsync();
 
-            _context.PurchaseEvents.Add(new PurchaseEvent
-            {
-                PurchaseId = purchase.Id,
-                EventId = eventId,
-                Quantity = quantity
-            });
+            return RedirectToAction("MyPurchases");
+        }
 
-            selectedEvent.AvailableTickets -= quantity;
-            _context.Update(selectedEvent);
+        // GET: Rating page
+        [HttpGet]
+        public async Task<IActionResult> Rate(int eventId)
+        {
+            var evt = await _context.Events.FindAsync(eventId);
+            if (evt == null)
+                return NotFound();
+
+            if (!User.IsInRole("Admin"))
+            {
+                var email = User.Identity?.Name;
+
+                var hasPurchase = await _context.Purchases
+                    .Include(p => p.PurchaseEvents)
+                    .AnyAsync(p => p.GuestEmail == email && p.PurchaseEvents.Any(pe => pe.EventId == eventId));
+
+                if (!hasPurchase)
+                    return RedirectToAction("AccessDenied", "Account");
+            }
+
+            return View(evt);
+        }
+
+        // POST: Save rating
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Rate(int eventId, int rating)
+        {
+            var evt = await _context.Events.FindAsync(eventId);
+            if (evt == null)
+                return NotFound();
+
+            if (rating < 1 || rating > 5)
+            {
+                ModelState.AddModelError("", "Rating must be between 1 and 5.");
+                return View(evt);
+            }
+
+            double total = evt.AverageRating * evt.RatingCount + rating;
+            evt.RatingCount++;
+            evt.AverageRating = total / evt.RatingCount;
+
             await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Confirmation), new { id = purchase.Id });
-        }
-
-        // GET: Purchases/Confirmation/5
-        public async Task<IActionResult> Confirmation(int? id)
-        {
-            if (!User.Identity.IsAuthenticated)
-                return RedirectToAction("Login", "Account");
-
-            if (id == null)
-                return NotFound();
-
-            var purchase = await _context.Purchases
-                .Include(p => p.PurchaseEvents)
-                .ThenInclude(pe => pe.Event)
-                .ThenInclude(e => e.Category)
-                .FirstOrDefaultAsync(m => m.Id == id);
-
-            if (purchase == null)
-                return NotFound();
-
-            if (!User.IsInRole("Admin") && purchase.GuestEmail != User.Identity.Name)
-            {
-                return RedirectToAction("AccessDenied", "Account");
-            }
-
-            return View(purchase);
-        }
-
-        // GET: Purchases/Details/5
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (!User.Identity.IsAuthenticated)
-                return RedirectToAction("Login", "Account");
-
-            if (id == null)
-                return NotFound();
-
-            var purchase = await _context.Purchases
-                .Include(p => p.PurchaseEvents)
-                .ThenInclude(pe => pe.Event)
-                .ThenInclude(e => e.Category)
-                .FirstOrDefaultAsync(m => m.Id == id);
-
-            if (purchase == null)
-                return NotFound();
-
-            if (!User.IsInRole("Admin") && purchase.GuestEmail != User.Identity.Name)
-            {
-                return RedirectToAction("AccessDenied", "Account");
-            }
-
-            return View(purchase);
+            return RedirectToAction("MyPurchases");
         }
     }
 }

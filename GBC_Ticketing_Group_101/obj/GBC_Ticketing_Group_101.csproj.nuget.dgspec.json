@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "C:\\COMP2139\\Assignment1\\GBC_Ticketing_Group_101\\GBC_Ticketing_Group_101.csproj": {}
+    "C:\\COMP2139\\Assignment2_modified\\GBC_Ticketing_Group_101\\GBC_Ticketing_Group_101.csproj": {}
   },
   "projects": {
-    "C:\\COMP2139\\Assignment1\\GBC_Ticketing_Group_101\\GBC_Ticketing_Group_101.csproj": {
+    "C:\\COMP2139\\Assignment2_modified\\GBC_Ticketing_Group_101\\GBC_Ticketing_Group_101.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\COMP2139\\Assignment1\\GBC_Ticketing_Group_101\\GBC_Ticketing_Group_101.csproj",
+        "projectUniqueName": "C:\\COMP2139\\Assignment2_modified\\GBC_Ticketing_Group_101\\GBC_Ticketing_Group_101.csproj",
         "projectName": "GBC_Ticketing_Group_101",
-        "projectPath": "C:\\COMP2139\\Assignment1\\GBC_Ticketing_Group_101\\GBC_Ticketing_Group_101.csproj",
+        "projectPath": "C:\\COMP2139\\Assignment2_modified\\GBC_Ticketing_Group_101\\GBC_Ticketing_Group_101.csproj",
         "packagesPath": "C:\\Users\\2021u\\.nuget\\packages\\",
-        "outputPath": "C:\\COMP2139\\Assignment1\\GBC_Ticketing_Group_101\\obj\\",
+        "outputPath": "C:\\COMP2139\\Assignment2_modified\\GBC_Ticketing_Group_101\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\2021u\\AppData\\Roaming\\NuGet\\NuGet.Config",
@@ -50,6 +50,10 @@
               "target": "Package",
               "version": "[9.0.3, )"
             },
+            "Microsoft.AspNetCore.Identity.UI": {
+              "target": "Package",
+              "version": "[9.0.3, )"
+            },
             "Microsoft.EntityFrameworkCore.Design": {
               "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
               "suppressParent": "All",
@@ -60,7 +64,7 @@
               "include": "Runtime, Build, Native, ContentFiles, Analyzers, BuildTransitive",
               "suppressParent": "All",
               "target": "Package",
-              "version": "[10.0.0, )"
+              "version": "[9.0.3, )"
             },
             "Microsoft.VisualStudio.Web.CodeGeneration.Design": {
               "target": "Package",
@@ -69,6 +73,10 @@
             "Npgsql.EntityFrameworkCore.PostgreSQL": {
               "target": "Package",
               "version": "[9.0.3, )"
+            },
+            "Serilog.AspNetCore": {
+              "target": "Package",
+              "version": "[10.0.0, )"
             }
           },
           "imports": [

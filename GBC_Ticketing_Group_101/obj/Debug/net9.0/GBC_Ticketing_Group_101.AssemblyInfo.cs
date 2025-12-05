@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.AspNetCore.Identity.UI.UIFrameworkAttribute("Bootstrap5")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("GBC_Ticketing_Group_101")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+68a834e60fb26b0cc1565faef135788eb41d0ce2")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b40848999f9d39df796680ef9419fa8ff4f5867d")]
 [assembly: System.Reflection.AssemblyProductAttribute("GBC_Ticketing_Group_101")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GBC_Ticketing_Group_101")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

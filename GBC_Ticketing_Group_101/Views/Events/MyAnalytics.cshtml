@@ -1,0 +1,87 @@
+@{
+    ViewData["Title"] = "My Analytics";
+}
+
+<div class="container mt-4">
+    <h1>Event Analytics</h1>
+    <p class="text-muted">Ticket sales by category, revenue per month, and top 5 best-selling events.</p>
+
+    <div class="row">
+        <div class="col-md-6">
+            <h4>Ticket Sales by Category</h4>
+            <canvas id="categoryChart"></canvas>
+        </div>
+        <div class="col-md-6">
+            <h4>Revenue per Month</h4>
+            <canvas id="revenueChart"></canvas>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-12">
+            <h4>Top 5 Best-Selling Events</h4>
+            <table class="table table-striped" id="topEventsTable">
+                <thead>
+                    <tr>
+                        <th>Event</th>
+                        <th>Tickets Sold</th>
+                    </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        $(function () {
+            $.getJSON("@Url.Action("TicketSalesByCategory", "Events")", function (data) {
+                var labels = data.map(x => x.category);
+                var values = data.map(x => x.ticketsSold);
+
+                new Chart(document.getElementById("categoryChart"), {
+                    type: "pie",
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values
+                        }]
+                    }
+                });
+            });
+
+            $.getJSON("@Url.Action("RevenuePerMonth", "Events")", function (data) {
+                var labels = data.map(x => x.label);
+                var values = data.map(x => x.revenue);
+
+                new Chart(document.getElementById("revenueChart"), {
+                    type: "bar",
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values
+                        }]
+                    },
+                    options: {
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            }
+                        }
+                    }
+                });
+            });
+
+            $.getJSON("@Url.Action("TopEvents", "Events")", function (data) {
+                var tbody = $("#topEventsTable tbody");
+                tbody.empty();
+                data.forEach(function (row) {
+                    tbody.append("<tr><td>" + row.title + "</td><td>" + row.ticketsSold + "</td></tr>");
+                });
+            });
+        });
+    </script>
+}

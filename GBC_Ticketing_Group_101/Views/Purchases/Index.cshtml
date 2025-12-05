@@ -6,7 +6,7 @@
 
 <div class="container mt-4">
     <h1>My Purchases</h1>
-    <p>View all your ticket purchases</p>
+    <p>Your ticket purchase history</p>
 
     @if (Model != null && Model.Any())
     {
@@ -14,45 +14,41 @@
             @foreach (var purchase in Model)
             {
                 <div class="col-md-6 mb-4">
-                    <div class="card">
-                        <div class="card-header">
-                            <h5>Purchase #@purchase.Id</h5>
-                        </div>
+                    <div class="card h-100 shadow-sm">
                         <div class="card-body">
-                            <p><strong>Guest Name:</strong> @purchase.GuestName</p>
-                            <p><strong>Email:</strong> @purchase.GuestEmail</p>
-                            <p><strong>Purchase Date:</strong> @purchase.PurchaseDate.ToString("MMM dd, yyyy hh:mm tt")</p>
+                            <h5 class="card-title">Purchase ID: @purchase.Id</h5>
+
+                            <p><strong>Date:</strong> @purchase.PurchaseDate.ToString("MMM dd, yyyy HH:mm")</p>
                             <p><strong>Total Cost:</strong> $@purchase.TotalCost</p>
-                            
-                            <hr>
-                            
-                            <h6>Events:</h6>
-                            @if (purchase.PurchaseEvents != null && purchase.PurchaseEvents.Any())
+
+                            @foreach (var pe in purchase.PurchaseEvents)
                             {
-                                <ul>
-                                    @foreach (var pe in purchase.PurchaseEvents)
-                                    {
-                                        @if (pe.Event != null)
-                                        {
-                                            <li>
-                                                <strong>@pe.Event.Title</strong><br>
-                                                <small>
-                                                    Category: @(pe.Event.Category?.Name ?? "N/A") | 
-                                                    Quantity: @pe.Quantity tickets | 
-                                                    Date: @pe.Event.DateTime.ToString("MMM dd, yyyy")
-                                                </small>
-                                            </li>
-                                        }
-                                    }
-                                </ul>
-                            }
-                            else
-                            {
-                                <p>No events found</p>
+                                <div class="border rounded p-2 mb-2 bg-light">
+                                    <p class="mb-1">
+                                        <strong>Event:</strong> @pe.Event?.Title
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>Quantity:</strong> @pe.Quantity
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>Price:</strong> $@pe.Event?.TicketPrice
+                                    </p>
+
+                                    <a asp-action="Rate"
+                                       asp-route-eventId="@pe.Event.Id"
+                                       class="btn btn-sm btn-outline-warning">
+                                        ⭐ Rate Event
+                                    </a>
+                                </div>
                             }
                         </div>
-                        <div class="card-footer">
-                            <a asp-action="Details" asp-route-id="@purchase.Id" class="btn btn-sm btn-primary">View Details</a>
+
+                        <div class="card-footer text-end">
+                            <a asp-action="Details"
+                               asp-route-id="@purchase.Id"
+                               class="btn btn-primary btn-sm">
+                                View Details
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -61,9 +57,11 @@
     }
     else
     {
-        <div class="alert alert-info">
-            <h4>No purchases yet</h4>
-            <p>Browse our <a asp-controller="Events" asp-action="Index">events</a> and buy some tickets!</p>
+        <div class="alert alert-info text-center">
+            <h4>No Purchases Found</h4>
+            <p>
+                Browse <a asp-controller="Events" asp-action="Index">Events</a> and buy tickets!
+            </p>
         </div>
     }
 </div>

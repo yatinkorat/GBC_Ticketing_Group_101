@@ -1,0 +1,29 @@
+﻿@model GBC_Ticketing_Group_101.Models.Event
+
+@{
+    ViewData["Title"] = "Rate Event";
+}
+
+<div class="container mt-4">
+    <h2>Rate @Model.Title</h2>
+
+    <p>Current average rating: @Model.AverageRating.ToString("0.0") (@Model.RatingCount ratings)</p>
+
+    <form asp-action="Rate" method="post">
+        <input type="hidden" name="eventId" value="@Model.Id" />
+
+        <div class="mb-3">
+            <label class="form-label">Your rating (1–5)</label>
+            <select name="rating" class="form-select">
+                <option value="1">1 - Very poor</option>
+                <option value="2">2 - Poor</option>
+                <option value="3">3 - Okay</option>
+                <option value="4">4 - Good</option>
+                <option value="5">5 - Excellent</option>
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Submit rating</button>
+        <a asp-action="MyPurchases" class="btn btn-secondary ms-2">Back to My Purchases</a>
+    </form>
+</div>

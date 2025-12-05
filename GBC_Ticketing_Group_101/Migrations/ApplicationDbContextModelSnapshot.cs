@@ -153,11 +153,20 @@ namespace GBC_Ticketing_Group_101.Migrations
                     b.Property<int>("AvailableTickets")
                         .HasColumnType("integer");
 
-                    b.Property<int>("CategoryId")
+                    b.Property<double>("AverageRating")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("CategoryId")
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("DateTime")
-                        .HasColumnType("timestamp without time zone");
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RatingCount")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("TicketPrice")
                         .HasColumnType("numeric");
@@ -177,8 +186,11 @@ namespace GBC_Ticketing_Group_101.Migrations
                         {
                             Id = 1,
                             AvailableTickets = 50,
+                            AverageRating = 0.0,
                             CategoryId = 1,
                             DateTime = new DateTime(2025, 11, 15, 14, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "",
+                            RatingCount = 0,
                             TicketPrice = 29.99m,
                             Title = "Web Development Basics"
                         },
@@ -186,8 +198,11 @@ namespace GBC_Ticketing_Group_101.Migrations
                         {
                             Id = 2,
                             AvailableTickets = 200,
+                            AverageRating = 0.0,
                             CategoryId = 2,
                             DateTime = new DateTime(2025, 11, 20, 19, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "",
+                            RatingCount = 0,
                             TicketPrice = 75.00m,
                             Title = "Rock Concert Live"
                         },
@@ -195,8 +210,11 @@ namespace GBC_Ticketing_Group_101.Migrations
                         {
                             Id = 3,
                             AvailableTickets = 3,
+                            AverageRating = 0.0,
                             CategoryId = 3,
                             DateTime = new DateTime(2025, 11, 18, 10, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "",
+                            RatingCount = 0,
                             TicketPrice = 45.00m,
                             Title = "Photography Workshop"
                         },
@@ -204,8 +222,11 @@ namespace GBC_Ticketing_Group_101.Migrations
                         {
                             Id = 4,
                             AvailableTickets = 100,
+                            AverageRating = 0.0,
                             CategoryId = 4,
                             DateTime = new DateTime(2025, 12, 5, 9, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "",
+                            RatingCount = 0,
                             TicketPrice = 150.00m,
                             Title = "Tech Conference 2025"
                         },
@@ -213,8 +234,11 @@ namespace GBC_Ticketing_Group_101.Migrations
                         {
                             Id = 5,
                             AvailableTickets = 80,
+                            AverageRating = 0.0,
                             CategoryId = 2,
                             DateTime = new DateTime(2025, 11, 25, 20, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "",
+                            RatingCount = 0,
                             TicketPrice = 50.00m,
                             Title = "Jazz Night"
                         });
@@ -237,7 +261,7 @@ namespace GBC_Ticketing_Group_101.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("PurchaseDate")
-                        .HasColumnType("timestamp without time zone");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<decimal>("TotalCost")
                         .HasColumnType("numeric");
@@ -401,9 +425,7 @@ namespace GBC_Ticketing_Group_101.Migrations
                 {
                     b.HasOne("GBC_Ticketing_Group_101.Models.Category", "Category")
                         .WithMany("Events")
-                        .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("CategoryId");
 
                     b.Navigation("Category");
                 });
