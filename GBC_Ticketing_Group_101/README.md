@@ -3,7 +3,7 @@ COMP2139 Assignment 1 - Group 101
 
 ## Team Members
 - Yatin Korat - 101560107
-- Yash Zinzuvadiya - [Student ID]
+- Yash Zinzuvadiya - 101475983
 
 ## Project Description
 A web-based Virtual Event Ticketing System for hosting and managing virtual events. Users can browse events, search and filter by categories, and purchase tickets as guests without registration.
