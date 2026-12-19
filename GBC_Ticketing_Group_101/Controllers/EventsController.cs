@@ -31,42 +31,7 @@ namespace GBC_Ticketing_Group_101.Controllers
 
             ViewBag.Categories = await _context.Categories.ToListAsync();
 
-            // include Category to avoid null reference in views
-            var events = _context.Events
-                .Include(e => e.Category)
-                .AsQueryable();
-
-            // Filters
-            if (categoryId.HasValue)
-                events = events.Where(e => e.CategoryId == categoryId);
-
-            if (!String.IsNullOrEmpty(searchString))
-                events = events.Where(e => e.Title.Contains(searchString));
-
-            if (startDate.HasValue)
-                events = events.Where(e => e.DateTime >= startDate.Value);
-
-            if (endDate.HasValue)
-                events = events.Where(e => e.DateTime <= endDate.Value);
-
-            if (!String.IsNullOrEmpty(availability))
-            {
-                if (availability == "available")
-                    events = events.Where(e => e.AvailableTickets > 0);
-                else if (availability == "soldout")
-                    events = events.Where(e => e.AvailableTickets == 0);
-            }
-
-            // Sorting
-            events = sortOrder switch
-            {
-                "title_desc" => events.OrderByDescending(e => e.Title),
-                "Date" => events.OrderBy(e => e.DateTime),
-                "date_desc" => events.OrderByDescending(e => e.DateTime),
-                "Price" => events.OrderBy(e => e.TicketPrice),
-                "price_desc" => events.OrderByDescending(e => e.TicketPrice),
-                _ => events.OrderBy(e => e.Title),
-            };
+            var events = FilterEvents(categoryId, searchString, sortOrder, startDate, endDate, availability);
 
             var list = await events.ToListAsync();
 
@@ -237,17 +202,88 @@ namespace GBC_Ticketing_Group_101.Controllers
 
         // Search (Ajax Partial) - returns the partial with event cards
         [AllowAnonymous]
-        public async Task<IActionResult> Search(string term)
+        public async Task<IActionResult> Search(string? term, int? categoryId, string? sortOrder, DateTime? startDate, DateTime? endDate)
         {
-            var query = _context.Events
-                .Include(e => e.Category)
-                .AsQueryable();
+            var results = await FilterEvents(categoryId, term, sortOrder, startDate, endDate, null).ToListAsync();
+            return PartialView("_EventListPartial", results);
+        }
+
+        private IQueryable<Event> FilterEvents(int? categoryId, string? term, string? sortOrder,
+            DateTime? startDate, DateTime? endDate, string? availability)
+        {
+            var events = _context.Events.Include(e => e.Category).AsQueryable();
+
+            if (categoryId.HasValue)
+                events = events.Where(e => e.CategoryId == categoryId);
 
             if (!string.IsNullOrWhiteSpace(term))
-                query = query.Where(e => e.Title.Contains(term));
+            {
+                var lowered = term.Trim().ToLower();
+                events = events.Where(e => e.Title.ToLower().Contains(lowered));
+            }
 
-            var results = await query.OrderBy(e => e.Title).ToListAsync();
-            return PartialView("_EventListPartial", results);
+            // PostgreSQL only accepts UTC dates
+            if (startDate.HasValue)
+            {
+                var from = DateTime.SpecifyKind(startDate.Value.Date, DateTimeKind.Utc);
+                events = events.Where(e => e.DateTime >= from);
+            }
+            if (endDate.HasValue)
+            {
+                var before = DateTime.SpecifyKind(endDate.Value.Date.AddDays(1), DateTimeKind.Utc);
+                events = events.Where(e => e.DateTime < before);
+            }
+
+            if (availability == "available")
+                events = events.Where(e => e.AvailableTickets > 0);
+            else if (availability == "soldout")
+                events = events.Where(e => e.AvailableTickets == 0);
+
+            return sortOrder switch
+            {
+                "title_desc" => events.OrderByDescending(e => e.Title),
+                "Date" => events.OrderBy(e => e.DateTime),
+                "date_desc" => events.OrderByDescending(e => e.DateTime),
+                "Price" => events.OrderBy(e => e.TicketPrice),
+                "price_desc" => events.OrderByDescending(e => e.TicketPrice),
+                _ => events.OrderBy(e => e.Title),
+            };
+        }
+
+        // Analytics page and the data behind its charts (Admin/Organizer only)
+        public IActionResult MyAnalytics() => View();
+
+        public async Task<IActionResult> TicketSalesByCategory()
+        {
+            var sales = await _context.PurchaseEvents
+                .Select(pe => new { Category = pe.Event.Category!.Name, pe.Quantity })
+                .ToListAsync();
+
+            return Json(sales.GroupBy(s => s.Category ?? "Uncategorized")
+                .Select(g => new { category = g.Key, ticketsSold = g.Sum(s => s.Quantity) }));
+        }
+
+        public async Task<IActionResult> RevenuePerMonth()
+        {
+            var purchases = await _context.Purchases
+                .Select(p => new { p.PurchaseDate, p.TotalCost })
+                .ToListAsync();
+
+            return Json(purchases.GroupBy(p => new { p.PurchaseDate.Year, p.PurchaseDate.Month })
+                .OrderBy(g => g.Key.Year).ThenBy(g => g.Key.Month)
+                .Select(g => new { label = $"{g.Key.Year}-{g.Key.Month:00}", revenue = g.Sum(p => p.TotalCost) }));
+        }
+
+        public async Task<IActionResult> TopEvents()
+        {
+            var sales = await _context.PurchaseEvents
+                .Select(pe => new { pe.EventId, pe.Event.Title, pe.Quantity })
+                .ToListAsync();
+
+            return Json(sales.GroupBy(s => new { s.EventId, s.Title })
+                .Select(g => new { title = g.Key.Title, ticketsSold = g.Sum(s => s.Quantity) })
+                .OrderByDescending(x => x.ticketsSold)
+                .Take(5));
         }
 
         private bool EventExists(int id)

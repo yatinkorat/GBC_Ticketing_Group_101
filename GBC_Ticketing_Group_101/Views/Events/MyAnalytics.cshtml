@@ -66,6 +66,7 @@
                         }]
                     },
                     options: {
+                        plugins: { legend: { display: false } },
                         scales: {
                             y: {
                                 beginAtZero: true
@@ -79,7 +80,7 @@
                 var tbody = $("#topEventsTable tbody");
                 tbody.empty();
                 data.forEach(function (row) {
-                    tbody.append("<tr><td>" + row.title + "</td><td>" + row.ticketsSold + "</td></tr>");
+                    tbody.append($("<tr>").append($("<td>").text(row.title), $("<td>").text(row.ticketsSold)));
                 });
             });
         });

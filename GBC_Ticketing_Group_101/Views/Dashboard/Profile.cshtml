@@ -1,0 +1,34 @@
+@model GBC_Ticketing_Group_101.Controllers.ProfileViewModel
+
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="container mt-4">
+    <h1>My Profile</h1>
+    <div class="row">
+        <div class="col-md-6">
+            <form asp-action="Profile" method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="All" class="text-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label">Full Name</label>
+                    <input asp-for="FullName" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Phone" class="form-label">Phone</label>
+                    <input asp-for="Phone" class="form-control" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Profile Picture</label>
+                    <input type="file" class="form-control" name="profilePicture" accept=".jpg,.jpeg,.png,.gif,.webp" />
+                    @if (!string.IsNullOrEmpty(Model.ExistingProfilePicturePath))
+                    {
+                        <img src="@Model.ExistingProfilePicturePath" alt="Profile" class="img-thumbnail mt-2" style="max-width: 150px;" />
+                    }
+                </div>
+                <button type="submit" class="btn btn-primary">Save Profile</button>
+                <a asp-action="Index" class="btn btn-secondary">Back</a>
+            </form>
+        </div>
+    </div>
+</div>

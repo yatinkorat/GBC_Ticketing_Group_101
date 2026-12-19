@@ -9,6 +9,13 @@
 
     <p>Current average rating: @Model.AverageRating.ToString("0.0") (@Model.RatingCount ratings)</p>
 
+    @if (ViewBag.AlreadyRated == true)
+    {
+        <div class="alert alert-info">You have already rated this event.</div>
+        <a asp-action="MyPurchases" class="btn btn-secondary">Back to My Purchases</a>
+    }
+    else
+    {
     <form asp-action="Rate" method="post">
         <input type="hidden" name="eventId" value="@Model.Id" />
 
@@ -26,4 +33,5 @@
         <button type="submit" class="btn btn-primary">Submit rating</button>
         <a asp-action="MyPurchases" class="btn btn-secondary ms-2">Back to My Purchases</a>
     </form>
+    }
 </div>

@@ -3,10 +3,8 @@
 
 name: Build and deploy ASP.Net Core app to Azure Web App - Comp2139Assignment-2
 
+# Deploys only when started by hand from the Actions tab
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 jobs:

@@ -63,18 +63,21 @@ using (var scope = app.Services.CreateScope())
         }
     }
 
-    var adminEmail = "admin@gbc.com";
-    var adminUser = await userManager.FindByEmailAsync(adminEmail);
-    if (adminUser == null)
+    // The first admin comes from configuration (user secrets or environment variables),
+    // so no password is stored in the code
+    var adminEmail = app.Configuration["SeedAdmin:Email"];
+    var adminPassword = app.Configuration["SeedAdmin:Password"];
+    if (!string.IsNullOrEmpty(adminEmail) && !string.IsNullOrEmpty(adminPassword)
+        && await userManager.FindByEmailAsync(adminEmail) == null)
     {
-        adminUser = new ApplicationUser
+        var adminUser = new ApplicationUser
         {
             UserName = adminEmail,
             Email = adminEmail,
             EmailConfirmed = true
         };
 
-        await userManager.CreateAsync(adminUser, "Admin123!");
+        await userManager.CreateAsync(adminUser, adminPassword);
         await userManager.AddToRoleAsync(adminUser, "Admin");
 
         // Force email confirmation explicitly

@@ -1,0 +1,17 @@
+# Build output
+bin/
+obj/
+publish/
+
+# IDE and user files
+.vs/
+.idea/
+*.user
+
+# Logs, uploads and local secrets
+logs/
+*.log
+**/wwwroot/uploads/*
+!**/wwwroot/uploads/.gitkeep
+.env
+*.pubxml

@@ -19,11 +19,19 @@ namespace GBC_Ticketing_Group_101.Controllers
             _userManager = userManager;
         }
 
-        // Admin: view all purchases
-        //[Authorize(Roles = "Admin")]
+        // Admins see every purchase; everyone else sees only their own
+        private IQueryable<Purchase> VisiblePurchases() =>
+            User.IsInRole("Admin") ? _context.Purchases : OwnPurchases();
+
+        private IQueryable<Purchase> OwnPurchases()
+        {
+            var email = (User.Identity?.Name ?? "").ToLower();
+            return _context.Purchases.Where(p => p.GuestEmail.ToLower() == email);
+        }
+
         public async Task<IActionResult> Index()
         {
-            var purchases = await _context.Purchases
+            var purchases = await VisiblePurchases()
                 .Include(p => p.PurchaseEvents)
                     .ThenInclude(pe => pe.Event)
                 .OrderByDescending(p => p.PurchaseDate)
@@ -35,22 +43,18 @@ namespace GBC_Ticketing_Group_101.Controllers
         // User purchases
         public async Task<IActionResult> MyPurchases()
         {
-            var email = User.Identity?.Name;
-
-            var purchases = await _context.Purchases
+            var purchases = await OwnPurchases()
                 .Include(p => p.PurchaseEvents)
                     .ThenInclude(pe => pe.Event)
-                .Where(p => p.GuestEmail == email)
                 .OrderByDescending(p => p.PurchaseDate)
                 .ToListAsync();
 
             return View("Index", purchases);
         }
 
-        [AllowAnonymous]
         public async Task<IActionResult> Details(int id)
         {
-            var purchase = await _context.Purchases
+            var purchase = await VisiblePurchases()
                 .Include(p => p.PurchaseEvents)
                 .ThenInclude(pe => pe.Event)
                 .ThenInclude(e => e.Category)
@@ -103,31 +107,25 @@ namespace GBC_Ticketing_Group_101.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Purchase purchase)
         {
-            // Ensure list exists
-            if (purchase.PurchaseEvents == null || purchase.PurchaseEvents.Count == 0)
-            {
-                ModelState.AddModelError("", "Please select a valid event.");
-                return View(purchase);
-            }
+            var pe = purchase.PurchaseEvents?.FirstOrDefault();
+            var evt = pe == null ? null : await _context.Events
+                .Include(e => e.Category)
+                .FirstOrDefaultAsync(e => e.Id == pe.EventId);
 
-            var pe = purchase.PurchaseEvents.First();
-            var evt = await _context.Events.FindAsync(pe.EventId);
+            if (pe == null || evt == null)
+                return RedirectToAction("Index", "Events");
 
-            if (evt == null)
-            {
-                ModelState.AddModelError("", "Event not found.");
-                return View(purchase);
-            }
-
+            string? error = null;
             if (pe.Quantity <= 0)
-            {
-                ModelState.AddModelError("", "Quantity must be greater than 0.");
-                return View(purchase);
-            }
+                error = "Quantity must be greater than 0.";
+            else if (pe.Quantity > evt.AvailableTickets)
+                error = $"Not enough tickets available. Only {evt.AvailableTickets} left.";
 
-            if (pe.Quantity > evt.AvailableTickets)
+            if (error != null)
             {
-                ModelState.AddModelError("", "Not enough tickets available.");
+                // The view needs the event to redraw the form
+                pe.Event = evt;
+                ModelState.AddModelError("", error);
                 return View(purchase);
             }
 
@@ -144,6 +142,14 @@ namespace GBC_Ticketing_Group_101.Controllers
             return RedirectToAction("MyPurchases");
         }
 
+        private Task<List<PurchaseEvent>> OwnTicketsFor(int eventId)
+        {
+            var email = (User.Identity?.Name ?? "").ToLower();
+            return _context.PurchaseEvents
+                .Where(pe => pe.EventId == eventId && pe.Purchase.GuestEmail.ToLower() == email)
+                .ToListAsync();
+        }
+
         // GET: Rating page
         [HttpGet]
         public async Task<IActionResult> Rate(int eventId)
@@ -152,18 +158,11 @@ namespace GBC_Ticketing_Group_101.Controllers
             if (evt == null)
                 return NotFound();
 
-            if (!User.IsInRole("Admin"))
-            {
-                var email = User.Identity?.Name;
+            var tickets = await OwnTicketsFor(eventId);
+            if (tickets.Count == 0)
+                return RedirectToAction("AccessDenied", "Account");
 
-                var hasPurchase = await _context.Purchases
-                    .Include(p => p.PurchaseEvents)
-                    .AnyAsync(p => p.GuestEmail == email && p.PurchaseEvents.Any(pe => pe.EventId == eventId));
-
-                if (!hasPurchase)
-                    return RedirectToAction("AccessDenied", "Account");
-            }
-
+            ViewBag.AlreadyRated = tickets.Any(t => t.HasRated);
             return View(evt);
         }
 
@@ -176,6 +175,13 @@ namespace GBC_Ticketing_Group_101.Controllers
             if (evt == null)
                 return NotFound();
 
+            var tickets = await OwnTicketsFor(eventId);
+            if (tickets.Count == 0)
+                return RedirectToAction("AccessDenied", "Account");
+
+            if (tickets.Any(t => t.HasRated))
+                return RedirectToAction(nameof(Rate), new { eventId });
+
             if (rating < 1 || rating > 5)
             {
                 ModelState.AddModelError("", "Rating must be between 1 and 5.");
@@ -185,6 +191,7 @@ namespace GBC_Ticketing_Group_101.Controllers
             double total = evt.AverageRating * evt.RatingCount + rating;
             evt.RatingCount++;
             evt.AverageRating = total / evt.RatingCount;
+            tickets.ForEach(t => t.HasRated = true);
 
             await _context.SaveChangesAsync();
 

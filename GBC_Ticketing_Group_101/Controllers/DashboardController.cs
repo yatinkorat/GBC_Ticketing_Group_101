@@ -96,6 +96,7 @@ namespace GBC_Ticketing_Group_101.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Profile(ProfileViewModel model, IFormFile? profilePicture)
         {
             var user = await _userManager.GetUserAsync(User);
@@ -109,6 +110,20 @@ namespace GBC_Ticketing_Group_101.Controllers
                 return View(model);
             }
 
+            var extension = "";
+            if (profilePicture != null && profilePicture.Length > 0)
+            {
+                // Only small image files may be saved under wwwroot
+                extension = Path.GetExtension(profilePicture.FileName).ToLowerInvariant();
+                string[] allowed = { ".jpg", ".jpeg", ".png", ".gif", ".webp" };
+                if (!allowed.Contains(extension) || profilePicture.Length > 2 * 1024 * 1024)
+                {
+                    ModelState.AddModelError("", "Please upload a JPG, PNG, GIF or WEBP image up to 2 MB.");
+                    model.ExistingProfilePicturePath = user.ProfilePicturePath;
+                    return View(model);
+                }
+            }
+
             user.FullName = model.FullName;
             user.Phone = model.Phone;
 
@@ -120,7 +135,7 @@ namespace GBC_Ticketing_Group_101.Controllers
                     Directory.CreateDirectory(uploadsFolder);
                 }
 
-                var fileName = $"{Guid.NewGuid()}_{profilePicture.FileName}";
+                var fileName = $"{Guid.NewGuid()}{extension}"; // never use the uploaded name
                 var filePath = Path.Combine(uploadsFolder, fileName);
                 using (var stream = new FileStream(filePath, FileMode.Create))
                 {
